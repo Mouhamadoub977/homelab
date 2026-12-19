@@ -1,10 +1,10 @@
-# Homelab — Infrastructure & Data Platform Engineering
+# Homelab — DataOps on Linux
 
 Self-hosted, single-node data and platform engineering laboratory on a GMKtec M8 running Ubuntu Server 26.04.1 LTS.
 
-The aim is to learn Linux/Platform Engineering and implement reproducible geospatial pipelines, gradually expanding from Docker Compose to Kubernetes, streaming and a lakehouse.
+The lab is for practising how to deploy, run and troubleshoot data services on Linux. On 2026-11-20, all three tasks in the manual Airflow run of `geodata_pipeline_demo` reached `success`. Separately, a Python ETL loaded a GeoJSON sample from S3-compatible storage into PostGIS. Running that ETL under Airflow is the next integration step.
 
-> **Status: 2026-11-18.** This repository documents validated terminal sessions and contains reviewed **reference examples**. The live Docker Compose files and Python scripts were created on `homelab-01` and have **not been synchronized automatically** to this repository. The examples may differ from their exact on-host versions.
+> **Last documented validation: 2026-11-20.** This repository documents validated terminal sessions and contains reviewed **reference examples**. The live Docker Compose files and Python scripts were created on `homelab-01` and have **not been synchronized automatically** to this repository. The examples may differ from their exact on-host versions.
 
 ## Current capabilities
 
@@ -18,7 +18,7 @@ The aim is to learn Linux/Platform Engineering and implement reproducible geospa
 | Spatial database | PostgreSQL 17 / PostGIS 3.7 in Docker | `PostGIS_Version()` and SQL spatial queries passed |
 | S3-compatible object store | PGSTY Silo release 2026-11-09 in Docker | Health HTTP 200; bucket and object write/read validated |
 | Python ETL | Python 3.14 virtualenv, Boto3, Psycopg 3 | S3 GeoJSON → `raw.villes`; two runs, 3 rows |
-| Workflow orchestration | Airflow 3.3.1, standalone in Docker | Web login works; **demo DAG not yet discovered** (`airflow dags list`: `No data found`) |
+| Workflow orchestration | Airflow 3.3.1, standalone in Docker | Web login validated; three demo tasks succeeded in one manual run (2026-11-20) |
 | Lakehouse/streaming/orchestration | Spark, Kafka, dbt, Trino, Iceberg, K3s, Helm, GitOps | Planned, not deployed |
 | Cloud / other databases | Oracle, AWS RDS, Snowflake | Integration targets, not installed locally |
 
@@ -29,7 +29,7 @@ flowchart LR
   A["GeoJSON: 3 cities"] --> B["Silo S3: geodata-raw"]
   B --> C["Python ETL: Boto3 + Psycopg"]
   C --> D["PostGIS: raw.villes"]
-  E["Airflow: standalone UI works"] -. "DAG integration pending" .-> C
+  E["Airflow: separate three-task demo validated"] -. "S3/PostGIS integration pending" .-> C
 ```
 
 - S3 bucket: `geodata-raw`; object key: `villes/villes.geojson` (623 bytes).
@@ -47,7 +47,7 @@ flowchart LR
 - [Ansible audit and sudo compatibility](docs/04-ansible.md)
 - [Docker and PostGIS](docs/05-docker-postgis.md)
 - [S3 storage and Python ETL](docs/06-s3-etl.md)
-- [Airflow deployment and current DAG blocker](docs/07-airflow.md)
+- [Airflow deployment, DAG troubleshooting and successful run](docs/07-airflow.md)
 - [Roadmap and operational risks](docs/08-roadmap.md)
 - [Reference examples](examples/README.md) — **review and adapt** before deploying; not auto-synced from the server
 
