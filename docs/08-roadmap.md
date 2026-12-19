@@ -8,7 +8,7 @@
 | B | Ansible SSH inventory and read-only audit | Validated; deeper study deferred |
 | C | Docker Engine/Compose, PostGIS | Validated |
 | D | S3-compatible storage, manual geospatial ETL | Validated |
-| E | Airflow and a working ETL DAG | Airflow UI online; DAG registration **blocked** |
+| E | Airflow and a working ETL DAG | Airflow UI online; three demonstration tasks succeeded. S3/PostGIS integration pending. |
 | F | Spark/PySpark + Parquet + Iceberg + Trino + dbt | Planned |
 | G | Kafka + CDC/Debezium + streaming | Planned |
 | H | K3s/Kubernetes, Helm, GitOps/Argo CD, Ansible roles | Planned |
@@ -30,7 +30,7 @@ GMKtec M8, a single Ubuntu host, ~11.9 GiB usable RAM and 98 GiB root logical vo
 5. Check pending OS updates and schedule reboot with SSH/Tailscale recovery plan.
 6. Protect web interfaces with loopback binding and SSH tunnels; reconsider architecture before any LAN/public exposure.
 7. Add versioned, reviewed configuration and tests; separate `.env` from committed examples.
-8. Diagnose Airflow DAG discovery, then implement the ETL as a proper Airflow workflow.
+8. Bring the validated S3/PostGIS ETL under Airflow; test data connectivity, repeat runs and failure handling.
 9. Consider replacing standalone/SQLite with a dedicated Airflow metadata database when scaling.
 
 ## Documentation integrity
