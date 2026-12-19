@@ -1,6 +1,8 @@
-# 07 — Airflow 3: standalone deployment and DAG discovery blocker
+# 07 — Airflow 3: standalone deployment and DAG troubleshooting
 
-**State observed 2026-11-18:** Airflow Web was opened over SSH tunnel and login succeeded. The demonstration DAG is **not yet registered**; CLI returned `No data found`. Do not mark task execution as validated.
+**2026-11-20:** `geodata_pipeline_demo` ran manually and all three tasks reached `success`. This run validated the demonstration DAG, not the separate S3/PostGIS ETL.
+
+**2026-11-18:** Airflow Web opened through an SSH tunnel, but the DAG was not yet registered (`No data found`).
 
 ## Deployment
 
@@ -28,7 +30,7 @@ airflow dags list
 No data found
 ```
 
-The issue is **unresolved**. Diagnostic sequence from `~/homelab-services/airflow`:
+The DAG appeared after the service was restarted. That does not establish the root cause. Diagnostic sequence from `~/homelab-services/airflow`:
 ```bash
 sudo docker compose exec -T airflow ls -l /opt/airflow/dags/
 sudo docker compose exec -T airflow airflow config get-value core dags_folder
