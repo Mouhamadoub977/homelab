@@ -1,4 +1,4 @@
-# Reference only; create a local .env with POSTGRES_PASSWORD (not in Git).
+# POSTGRES_PASSWORD comes from a local .env file (not in Git).
 services:
   postgis:
     image: postgis/postgis:17-3.7

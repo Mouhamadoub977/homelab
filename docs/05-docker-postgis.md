@@ -1,6 +1,6 @@
-# 05 — Docker Engine, Compose and spatial database
+# 05 · Docker Engine, Compose and PostGIS
 
-**Validated on Ubuntu Server 26.04.1 LTS.** Docker Engine 29.10.0 and Docker Compose v5.8.0 were installed using Docker's signed Ubuntu APT repository (`resolute`). `docker-compose` (legacy hyphenated form) was not installed; use `docker compose`.
+Docker Engine 29.10 and the Compose plugin 5.8 come from Docker's signed APT repository for Ubuntu (`resolute`). The old `docker-compose` binary is not installed: the command is `docker compose`.
 
 ## First checks
 
@@ -10,25 +10,25 @@ sudo docker run --rm hello-world
 sudo docker ps
 ```
 
-The daemon reported `active` and `hello-world` succeeded. Unprivileged `docker ps` returned socket permission denied; `sudo docker` is used deliberately. The `docker` group carries root-equivalent risk.
+`active`, and `hello-world` runs. Without `sudo`, `docker ps` gets *permission denied* on the socket, and that is on purpose: adding my user to the `docker` group would give it root-equivalent rights (any container can mount `/`).
 
 ## PostGIS service
 
-Live directory on Ubuntu: `~/homelab-services/postgis`.
+Directory on the server: `~/homelab-services/postgis`.
 
-- Image used: `postgis/postgis:17-3.7`
+- Image: `postgis/postgis:17-3.7`
 - Container: `postgis-postgis-1`
 - Port: `127.0.0.1:5433:5432` (host loopback → container 5432)
 - Database/user: `geodata`
 - Named volume: `postgis_postgis_data`
-- Password comes from local `.env`; **not versioned**
+- Password in a local `.env`, not in Git
 - Result: `PostGIS_Version()` reported `3.7 USE_GEOS=1 USE_PROJ=1 USE_STATS=1`
 
-An early launch loop was caused by a **zero-byte `.env`**: PostgreSQL declined to initialize without `POSTGRES_PASSWORD`. The secret was regenerated, Compose configuration checked, and container force-recreated **without deleting the named volume**.
+**Incident: restart loop.** The first `.env` was empty (zero bytes), so `POSTGRES_PASSWORD` was missing and PostgreSQL refused to initialise. Fix: write the password again, check with `docker compose config --quiet`, then `docker compose up -d --force-recreate`, keeping the volume (no `-v`).
 
-The SQL exercise created `public.villes` (Paris, Lille, Dakar), using `ST_SetSRID(ST_MakePoint(lon, lat),4326)` and read with `ST_AsText(geom)`. A `docker compose restart postgis` retained all three rows.
+First table: `public.villes` (Paris, Lille, Dakar), points built with `ST_SetSRID(ST_MakePoint(lon, lat), 4326)` and read back with `ST_AsText(geom)`. The three rows survive `docker compose restart postgis`.
 
-Useful commands, run from the project directory:
+From the project directory:
 ```bash
 sudo docker compose config --quiet
 sudo docker compose ps
@@ -37,10 +37,12 @@ sudo docker compose exec -T postgis psql -U geodata -d geodata -c "SELECT PostGI
 sudo docker compose exec -T postgis psql -U geodata -d geodata -c "SELECT nom, ST_AsText(geom) FROM public.villes;"
 ```
 
-`-T` disables pseudo-TTY allocation in **Compose exec** (useful in scripts). If the shell prints `>`, a quote or continuation may still be open; `Ctrl+C` cancels incomplete input.
+`-T` disables the pseudo-terminal of `docker compose exec`, which is what scripts and pipes need. If the shell answers with `>`, a quote is still open; `Ctrl+C` cancels the line.
 
 ## Persistence and safety
 
-A named volume survives ordinary restart/recreation when retained. It does **not** replace off-host backups and recovery tests. Never run `docker compose down -v` on stateful workloads without an explicit data-loss decision. Bind sensitive application ports to loopback; Docker port publishing has firewall implications.
+A named volume survives restarts and re-creations. It is not a backup. `docker compose down -v` deletes the volumes, so the data: only on purpose.
 
-See `examples/postgis.compose.yaml` for a reviewed **reference**, not a copy of the live server file.
+Ports are published on `127.0.0.1`. Docker writes its own firewall rules for published ports, ahead of UFW: a port published on `0.0.0.0` would be reachable even with UFW enabled.
+
+Compose file: [`examples/postgis.compose.yaml`](../examples/postgis.compose.yaml).

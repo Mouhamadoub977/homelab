@@ -1,6 +1,6 @@
-# Homelab architecture — deployed and target
+# Architecture: deployed and target
 
-**Snapshot: 2026-11-18.** The current environment runs on **one GMKtec M8 host**. This is a laboratory platform, not an HA cluster.
+State on 2026-12-21. Everything runs on **one GMKtec M8**: a lab, not a highly available cluster.
 
 ## Deployed topology
 
@@ -22,24 +22,24 @@ flowchart TB
     AF -. "not yet orchestrating ETL" .-> ETL
 ```
 
-The Docker Compose projects have separate default networks. The tested ETL currently runs directly on Ubuntu, using services' loopback-bound host ports. **The Airflow container cannot reach those services via its own `127.0.0.1`.** Shared Docker networking and least-privilege credentials remain a prerequisite for orchestration.
+Each Compose project has its own default network. The ETL runs directly on Ubuntu and uses the loopback ports. Inside the Airflow container, `127.0.0.1` is the container itself, so Airflow cannot reach Silo or PostGIS that way: a shared Docker network and dedicated accounts come first.
 
 ## Data layers
 
-- **Source:** manually produced 623-byte GeoJSON with three Point features.
+- **Source:** a 623-byte GeoJSON with three points, written by hand.
 - **Object store:** `geodata-raw/villes/villes.geojson` on Silo.
-- **ETL:** manual Python extract/validate/upsert.
+- **ETL:** Python, run by hand: extract, validate, upsert.
 - **Serving:** PostgreSQL/PostGIS table `raw.villes` with Paris, Lille and Dakar.
-- **Orchestration:** Airflow UI reachable over Mac-to-Ubuntu SSH tunnel; DAG parsing/registration not yet validated.
+- **Orchestration:** Airflow UI through an SSH tunnel; the DAG is not picked up yet.
 
 ## Infrastructure and access
 
-- Ethernet interface `enp2s0` with observed DHCP LAN address `192.168.1.12/24`, gateway `192.168.1.254`.
-- Private SSH via Tailscale, observed server address `100.80.166.89`.
+- `enp2s0`, DHCP `192.168.1.12/24`, gateway `192.168.1.254`.
+- SSH through Tailscale, `100.80.166.89`.
 - SSH public-key auth only; direct root SSH and SSH password authentication disabled.
-- UFW rules staged but firewall **inactive**; only activate with physical console/recovery.
-- Docker-published PostGIS, S3 and Airflow endpoints bound to `127.0.0.1` of Ubuntu. Expose Web UI to Mac using SSH port forwarding, not public ports.
-- Named volumes persist through container restarts, but no backups or HA have been validated.
+- UFW rules ready, firewall **not enabled** yet (needs physical access).
+- PostGIS, S3 and Airflow published on the host's `127.0.0.1`; web UIs reached through SSH tunnels.
+- Named volumes survive restarts; no backup or high availability yet.
 
 ## Target architecture (not deployed)
 
@@ -56,7 +56,7 @@ flowchart LR
     OBS["Prometheus · Grafana · logs · alerting"] -.-> PLATFORM
 ```
 
-The target is phased to suit the current ~11.9 GiB usable RAM and single-node storage. Kafka, Spark, Iceberg, dbt, Trino, Kubernetes, Oracle, RDS and Snowflake are **planned, not installed or validated**.
+Built in phases to fit ~11.9 GiB of RAM on one node. Kafka, Spark, Iceberg, dbt, Trino, Kubernetes, Oracle, RDS and Snowflake are **planned, not installed**.
 
 ## Documentation
 
@@ -68,3 +68,5 @@ The target is phased to suit the current ~11.9 GiB usable RAM and single-node st
 - [S3 ETL](../docs/06-s3-etl.md)
 - [Airflow](../docs/07-airflow.md)
 - [Roadmap](../docs/08-roadmap.md)
+- [Audit and upgrade, December 2026](../docs/09-maintenance-audit-upgrade.md)
+- [Local LLM agent deployment](../docs/10-local-llm-agent-deployment.md)

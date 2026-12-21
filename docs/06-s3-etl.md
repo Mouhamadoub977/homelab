@@ -1,11 +1,11 @@
-# 06 — S3-compatible object storage and first geospatial ETL
+# 06 · S3-compatible storage and the first ETL
 
-**Validated 2026-11-18.** The lab uses **PGSTY Silo**, an S3-compatible fork of MinIO, not the old archived MinIO Community image.
+2026-11-18. Object storage is **PGSTY Silo**, an S3-compatible fork of MinIO, chosen because the MinIO Community image is archived.
 
 ## Silo deployment
 
 - Ubuntu project: `~/homelab-services/silo`
-- Image tested: `docker.io/pgsty/silo:RELEASE.2026-11-09T00-00-00Z`
+- Image: `docker.io/pgsty/silo:RELEASE.2026-11-09T00-00-00Z`
 - Loopback-only S3 API and console ports: `9000` and `9001`
 - Volume: `silo_silo_data`
 - Health endpoint `http://127.0.0.1:9000/minio/health/live`: **HTTP 200**
@@ -18,23 +18,23 @@ sudo docker compose exec -T silo mcli ls local/geodata-raw/villes/
 sudo docker compose exec -T silo mcli cat local/geodata-raw/villes/villes.geojson
 ```
 
-The `local` alias was configured **inside the live container** with its environment credentials. An alias configured in a different container may not exist. Don't publish admin credentials or their `.env` file.
+The `local` alias was created inside this container with its own credentials; a new container would need it again. The admin credentials stay in the `.env`.
 
 ## Python ETL
 
-Live directory: `~/homelab-services/pipelines` (separate from Docker Compose projects).
+Directory: `~/homelab-services/pipelines`, separate from the Compose projects.
 
-Python 3.14.4 virtualenv (needed `python3.14-venv`), dependencies `boto3`, `psycopg[binary]`, `python-dotenv`. These imports passed.
+Python 3.14.4 virtual environment (the `python3.14-venv` package was needed), with `boto3`, `psycopg[binary]` and `python-dotenv`.
 
-Script `s3_to_postgis.py` was created and manually executed twice. Each run reported:
+`s3_to_postgis.py` ran twice by hand; both runs printed:
 ```text
 EXTRACT : 3 entités lues
 TRANSFORM : 3 points validés
 LOAD : terminé, 3 villes dans PostGIS
 ```
 
-SQL subsequently confirmed `raw.villes` contains three spatial features, with `nom`, `pays` and `geom`. `ON CONFLICT (nom, pays) DO UPDATE` prevents duplicate rows in repeated runs for this dataset; unchanged rows may still be updated.
+`raw.villes` then holds three rows (`nom`, `pays`, `geom`). Thanks to `ON CONFLICT (nom, pays) DO UPDATE`, a second run updates instead of duplicating: the load is idempotent. (Unchanged rows are still rewritten; a `WHERE` on the update would avoid that.)
 
-The script reads local `.env` secrets from the two service directories and currently uses high-privilege accounts. **Before Airflow integration**, replace those with dedicated least-privilege credentials and adapt endpoints from host `127.0.0.1` to service-to-service networking.
+The script reads the `.env` files of both services and uses their admin accounts. Before Airflow runs it: dedicated accounts with minimal rights, and service names on a Docker network instead of `127.0.0.1` (which, inside a container, is the container itself).
 
-The on-host ETL is not automatically checked into this repository; `examples/s3_to_postgis.py` is a reviewed reconstruction from the tested logic.
+Script: [`examples/s3_to_postgis.py`](../examples/s3_to_postgis.py).

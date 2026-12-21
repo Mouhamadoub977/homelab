@@ -1,8 +1,8 @@
-# 04 — Ansible: inventory, audit and privilege escalation
+# 04 · Ansible: inventory, audit and privilege escalation
 
-**Validated 2026-11-18 from terminal output.** The controller is the MacBook Air (Ansible Core 2.18.7); the target is `homelab-01` (Ubuntu 26.04.1). The SSH alias `homelab` and the dedicated Ed25519 private key exist on macOS, not on Ubuntu.
+2026-11-18. The controller is the MacBook Air (Ansible Core 2.18.7), the target is `homelab-01`. Ansible connects with the same SSH alias and key as a manual login, so everything runs from the Mac.
 
-## Tests performed
+## Commands
 
 ```bash
 ssh homelab "hostname"
@@ -12,22 +12,20 @@ ansible all -i ansible/inventory/hosts.yml -m ansible.builtin.ping
 ansible-playbook -i ansible/inventory/hosts.yml ansible/playbooks/system-audit.yml -K
 ```
 
-Results: hostname `homelab-01`, Ansible `pong`, audit recap `ok=7 changed=0 unreachable=0 failed=0 skipped=1`. The audit gathered operating system, host, CPU, RAM, NIC names and read UFW status (`inactive`); a conditional "UFW active" message was correctly skipped.
+Results: `homelab-01`, `pong`, then `ok=7 changed=0 unreachable=0 failed=0 skipped=1`. The playbook only reads: OS, host, CPU, RAM, interface names and UFW status (`inactive`). The task printing "UFW active" is skipped because its `when` condition is false, hence `skipped=1`.
 
 ## sudo-rs interaction
 
-Default sudo path was configured by `update-alternatives` to `/usr/lib/cargo/bin/sudo` (sudo-rs). SSH interactive sudo worked, but Ansible `become` timed out waiting for its escalation prompt.
-
-An explicit alternative succeeded:
+Ubuntu 26.04 uses `sudo-rs` (the Rust rewrite) by default: `update-alternatives` points `sudo` to `/usr/lib/cargo/bin/sudo`. It works in an interactive shell, but Ansible `become` timed out: it did not recognise the password prompt. The classic implementation is still installed as `/usr/bin/sudo.ws`:
 ```bash
 ansible homelab -i ansible/inventory/hosts.yml \
   -m ansible.builtin.command -a 'id -un' -b -K \
   -e 'ansible_become_exe=/usr/bin/sudo.ws'
 ```
 
-Result `root`. Subsequently, adding `ansible_become_exe: /usr/bin/sudo.ws` under the host in the inventory allowed `-b -K` to succeed without `-e`. This avoids changing Ubuntu's system-wide sudo choice.
+Result: `root`. The setting now lives in the inventory (`ansible_become_exe: /usr/bin/sudo.ws` for this host), so `-b -K` works without `-e`, and the system-wide sudo choice of Ubuntu stays untouched.
 
-**Security:** inventory references an SSH key path only; never commit the private key, password, or real secret variables.
+The inventory only contains the path of the SSH key. Keys, passwords and secret variables are not in Git (Ansible Vault is on the list).
 
 ## Key concepts
 
@@ -38,4 +36,4 @@ Result `root`. Subsequently, adding `ansible_become_exe: /usr/bin/sudo.ws` under
 - `when` prevents execution when its expression is false; that task is `skipped`.
 - Quote a YAML `when` value containing `Status: active`, e.g. `when: 'ufw_result.stdout | trim == "Status: active"'`.
 
-**Follow-up learning:** host/group variables, roles, handlers, Vault, idempotence, testing, CI and automatic deployment. Firewall activation remains deferred until local console access.
+Next: host and group variables, roles, handlers, Vault, idempotence tests, CI. The firewall will be enabled by hand first, with physical access ([09](09-maintenance-audit-upgrade.md)), then described in a role.
