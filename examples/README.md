@@ -1,12 +1,13 @@
-# Reference configurations (not automatic snapshots)
+# Examples
 
-These files document the **observed functional designs**. They were reconstructed from the terminal session, not copied verbatim from the live Ubuntu filesystem. Update differences deliberately, test with `docker compose config --quiet`, and never blindly overwrite on-host services.
+Simplified versions of the Compose files and scripts running on `homelab-01`. The server copies live in `~/homelab-services/` and may differ slightly (paths, comments). Check any change with `docker compose config --quiet` before applying it on the host.
 
-Files:
-- `postgis.compose.yaml`: PostgreSQL 17 + PostGIS 3.7, loopback port, named volume
-- `silo.compose.yaml`: PGSTY Silo, S3 and console bound to loopback
-- `airflow.compose.yaml`: standalone development Airflow 3.3.1, restricted task parallelism
-- `geodata_pipeline_demo.py`: **unverified by Airflow** demo DAG; syntax verified on the Ubuntu host
-- `s3_to_postgis.py`: reconstructed ETL; live on-host script ran successfully twice
+| File | Content |
+|---|---|
+| `postgis.compose.yaml` | PostgreSQL 17 + PostGIS 3.7, loopback port, named volume |
+| `silo.compose.yaml` | PGSTY Silo, S3 API and console on loopback |
+| `airflow.compose.yaml` | Airflow 3.3.1 standalone for development, parallelism limited to 2 |
+| `geodata_pipeline_demo.py` | Demo DAG; syntax checked, **not yet picked up by Airflow** |
+| `s3_to_postgis.py` | The S3 → PostGIS ETL that ran twice on the host |
 
-Secrets belong in host-local `.env` files (never commit), with dedicated limited-permission service accounts for future production-style workflows. The live server's Compose files were not modified by this GitHub documentation commit.
+Passwords go in a `.env` file next to each Compose file, never in Git. The ETL still uses the admin accounts of Silo and PostgreSQL; dedicated accounts with limited rights are needed before Airflow runs it.

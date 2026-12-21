@@ -1,6 +1,6 @@
-# 10 — Local LLM agent: deployment design (in progress)
+# 10 · Deploying a local LLM agent (in progress)
 
-**State 2026-12-21: design approved, phases 0–1 done (see [09](09-maintenance-audit-upgrade.md)); nothing of the agent is deployed yet.** This document is updated phase by phase, and each claim is backed by terminal output.
+2026-12-21: design done, phases 0 and 1 done ([09](09-maintenance-audit-upgrade.md)). **Nothing of the agent is deployed yet.**
 
 ## 1. What is being deployed
 

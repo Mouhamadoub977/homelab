@@ -1,8 +1,8 @@
-"""Reference reconstruction of the manually validated S3 -> PostGIS script.
+"""Load the cities GeoJSON from Silo (S3) into PostGIS.
 
-Runs on Ubuntu host, not in Airflow's Docker network. Uses bootstrap
-credentials from local .env files; replace with service accounts before
-integrating into orchestration.
+Runs directly on the Ubuntu host, outside Docker, against the loopback ports.
+Still uses the admin credentials from the local .env files: switch to
+dedicated service accounts before running it from Airflow.
 """
 import json
 from pathlib import Path

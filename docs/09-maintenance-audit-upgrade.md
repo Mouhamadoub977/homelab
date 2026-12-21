@@ -1,14 +1,14 @@
-# 09 — Security audit, OS upgrade and reboot (December 2026)
+# 09 · Security audit, OS upgrade and reboot (December 2026)
 
-**State observed 2026-12-21:** read-only audit completed, 34 packages upgraded, host rebooted on kernel `7.0.0-48-generic`, every service and container came back with the same listening ports. UFW is **still inactive**: activation is deferred until physical console access (see section 5).
+2026-12-21: read-only audit done, 34 packages upgraded, host rebooted on kernel `7.0.0-48-generic`, every service and container came back with the same listening ports. UFW is **still inactive**: activation is deferred until physical console access (see section 5).
 
-This runbook was written so that each command can be understood, not only copied. Every command is followed by what it does and, when it is composed, its parts.
+Each command below comes with what it does and, when it combines several parts, what each part does.
 
 ## 1. Why this audit
 
 The host is about to run a new workload exposed to the public internet (a local LLM agent API, see [10, Local LLM agent deployment](10-local-llm-agent-deployment.md)). Before exposing anything, the baseline must be known: what listens, what runs, what is out of date, and how to roll back.
 
-Working rule for the whole operation: **read first, change second, verify third**, one short phase at a time, with a rollback path written before each change.
+Method: **read first, change second, verify third**, one short phase at a time, with a rollback path written before each change.
 
 ### Shell notation used below
 
@@ -169,7 +169,7 @@ Installed kernels. The `*` wildcard is expanded by the shell to every matching f
 | Packages | 34 upgradable; reboot required (kernel, libc6, dbus) | Phase 1 |
 | Kernels | `7.0.0-43` (running) and `7.0.0-48` (installed) | `-43` stays as a fallback |
 
-> **Documentation hygiene.** The host's public IPv6 address is deliberately **not** written in this public repository: unlike the private LAN and Tailscale addresses, it is reachable from the internet and it embeds the NIC's MAC address.
+> **Note.** The host's public IPv6 address is deliberately **not** written in this public repository: unlike the private LAN and Tailscale addresses, it is reachable from the internet and it embeds the NIC's MAC address.
 
 #### About SSH socket activation
 
@@ -189,7 +189,7 @@ systemctl is-enabled ssh.socket; systemctl is-active ssh.socket
 - `;` runs the second command after the first, whatever the result.
 - Expected: `enabled` then `active`. Anything else: **do not reboot remotely**.
 
-Observed: `enabled`, `active`.
+Result: `enabled`, `active`.
 
 ```bash
 mkdir -p ~/audits && { date; uname -r; sudo docker ps; sudo ss -tlnp; } > ~/audits/avant-reboot-$(date +%F).txt
@@ -240,23 +240,23 @@ Restarts the host. The SSH session drops; reconnect after about a minute with `s
 ```bash
 uname -r
 ```
-Running kernel version. Expected `7.0.0-48-generic`. Observed: `7.0.0-48-generic`.
+Running kernel version. Expected `7.0.0-48-generic`. Result: `7.0.0-48-generic`.
 
 ```bash
 cat /var/run/reboot-required 2>/dev/null || echo "no reboot pending"
 ```
-`||` runs the right-hand command only if the left one fails; here, if the file does not exist, a message is printed instead of nothing. Observed: no reboot pending.
+`||` runs the right-hand command only if the left one fails; here, if the file does not exist, a message is printed instead of nothing. Result: no reboot pending.
 
 ```bash
 systemctl --failed
 ```
-Units that failed to start. Observed: `0 loaded units listed`.
+Units that failed to start. Result: `0 loaded units listed`.
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 sudo ss -tlnp
 ```
-Observed: `airflow`, `silo` and `postgis` `Up`, still on `127.0.0.1:8080`, `127.0.0.1:9000-9001`, `127.0.0.1:5433`. Listening sockets identical to the pre-reboot audit, plus Tailscale's *peerapi* bound to the `tailscale0` interface only (random ports, tailnet-only).
+Result: `airflow`, `silo` and `postgis` `Up`, still on `127.0.0.1:8080`, `127.0.0.1:9000-9001`, `127.0.0.1:5433`. Listening sockets identical to the pre-reboot audit, plus Tailscale's *peerapi* bound to the `tailscale0` interface only (random ports, tailnet-only).
 
 Still to record: post-upgrade component versions.
 ```bash

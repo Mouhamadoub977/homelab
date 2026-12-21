@@ -1,4 +1,4 @@
-# Development-only reference, not production deployment.
+# Standalone mode: fine for a lab, not for production.
 services:
   airflow:
     image: apache/airflow:3.3.1

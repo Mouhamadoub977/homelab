@@ -1,4 +1,4 @@
-# Reference only; root credentials are for local bootstrap, not future pipelines.
+# Root credentials come from .env; pipelines should get their own accounts.
 services:
   silo:
     image: docker.io/pgsty/silo:RELEASE.2026-11-09T00-00-00Z
