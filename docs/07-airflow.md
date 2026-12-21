@@ -39,7 +39,7 @@ Check bind mount, actual DAG path and parse errors before modifying Python. `py_
 
 ## Critical operational actions
 
-- **Rotate the Airflow admin password:** an initial admin credential was pasted into chat. Rotation was recommended but **not confirmed**. Never commit the generated `simple_auth_manager_passwords.json.generated` file or echo its contents into public logs.
+- **Rotate the Airflow admin password:** an initial admin credential was displayed in clear text and copied outside the host. Rotation was recommended but **not confirmed**. Never commit the generated `simple_auth_manager_passwords.json.generated` file or echo its contents into public logs.
 - SimpleAuthManager + standalone are learning-only choices, not production identity, high availability or metadata architecture.
 - Avoid keeping both `./data:/opt/airflow` and nested `./dags:/opt/airflow/dags` long term; evaluate narrower mounts and separate metadata persistence during refactoring.
 - Airflow container `127.0.0.1` is not the Ubuntu host loopback. Cross-container Silo/PostGIS access requires deliberate Docker networking and application credentials.
