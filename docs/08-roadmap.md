@@ -25,7 +25,7 @@ First node: about 11.9 GiB of usable RAM, a 100 GB root volume and ~374 GB of fr
 ## Risk register
 
 1. **Rotate the Airflow admin password** (shown in clear text during setup).
-2. UFW not enabled, IPv6 exposure not tested. Rules and rollback are ready ([09](09-maintenance-audit-upgrade.md)); to be done with physical access, testing both Tailscale and LAN.
+2. ~~Enable UFW and test IPv6 exposure.~~ Done 2026-12-22 ([09](09-maintenance-audit-upgrade.md)).
 3. Service accounts for S3 and PostgreSQL instead of the admin accounts.
 4. Backups of PostgreSQL and S3, with a tested restore. Volumes are not backups.
 5. ~~Check pending OS updates and schedule reboot with SSH/Tailscale recovery plan.~~ Done 2026-12-21, see [09](09-maintenance-audit-upgrade.md).

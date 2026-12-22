@@ -80,7 +80,7 @@ Design rules:
 |---|---|---|---|
 | 0 | Read-only audit | No | Done ([09](09-maintenance-audit-upgrade.md)) |
 | 1 | OS upgrade and reboot | Recommended | Done, kernel `7.0.0-48` |
-| 1b | IPv6 exposure test, UFW activation | **Yes** for UFW | Pending |
+| 1b | IPv6 exposure test, UFW activation | **Yes** for UFW | Done 2026-12-22 |
 | 2 | Ollama container on an internal network, model pulled then network cut, latency and temperature measured | No | Next |
 | 3 | API container, hardening, attack tests (injection, oversize, flood, egress) | No | Planned |
 | 4 | Funnel: tailnet ACL `funnel` attribute, HTTPS, test from outside the home network, kill switch rehearsal | Recommended | Planned |

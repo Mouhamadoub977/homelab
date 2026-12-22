@@ -103,7 +103,7 @@ On first connection, SSH shows the server's host key fingerprint and stores it i
 SHA256:GLKeqd/+OECgKVyRNGs1ypDjSSATFLdrnvxpg3yfCGY  (ED25519)
 ```
 
-I accepted it without comparing it to the console. The proper check, from the server's own screen:
+I first accepted it without comparing it to the console. Checked on 2026-12-22 on the server itself, and it matches:
 
 ```bash
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
@@ -119,8 +119,6 @@ A changed host key later on means something to investigate, never something to a
 
 ## To do
 
-- UFW: SSH allowed from `tailscale0` and the LAN only ([09](09-maintenance-audit-upgrade.md)).
-- Verify the host key from the console.
 - Review the Tailscale ACLs and authorised devices.
 - SSH login alerts.
 - Manage this configuration with Ansible.

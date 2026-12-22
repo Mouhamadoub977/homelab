@@ -1,6 +1,6 @@
 # 09 · Security audit, OS upgrade and reboot (December 2026)
 
-2026-12-21: read-only audit done, 34 packages upgraded, host rebooted on kernel `7.0.0-48-generic`, every service and container came back with the same listening ports. UFW is **still inactive**: activation is deferred until physical console access (see section 5).
+2026-12-21: read-only audit done, 34 packages upgraded, host rebooted on kernel `7.0.0-48-generic`, every service and container came back with the same listening ports. UFW enabled on 2026-12-22 (section 5).
 
 Each command below comes with what it does and, when it combines several parts, what each part does.
 
@@ -279,45 +279,98 @@ If the new kernel does not boot: hold `Esc` (or `Shift`) during boot to open GRU
 - A written "before" snapshot turns "it looks fine" into a verifiable comparison.
 - Container restart policies were validated by a real reboot, not assumed.
 
-## 5. Pending: IPv6 exposure test and UFW activation
+## 5. Phase 1b: IPv6 exposure and firewall (2026-12-22, at the machine)
 
-**IPv6 test**, from the Mac on a 4G/5G hotspot (outside the home network). Nothing changes on the server.
+UFW was enabled with physical access to the host, with a local console session left open as a fallback that does not depend on the network.
 
-```bash
-tailscale down
-```
-Disconnects the Mac from the tailnet, so the test really goes through the internet.
+### IPv6 exposure from the internet
 
-```bash
-ping6 -c 2 2606:4700:4700::1111
-```
-Checks that the hotspot has IPv6 (Cloudflare's public DNS); `-c 2` sends 2 packets and stops.
+From the Mac on a 4G hotspot, with Tailscale disconnected on the Mac:
 
 ```bash
-nc -6 -vz -w 5 <server-global-ipv6> 22
+ping6 -c 2 2606:4700:4700::1111            # does the hotspot have IPv6? (Cloudflare DNS)
+nc -6 -vz -w 5 <server-global-ipv6> 22     # -6 IPv6, -v verbose, -z only test the port, -w 5 timeout
 ```
-- `nc` (netcat): raw TCP connection test.
-- `-6` IPv6; `-v` verbose; `-z` only test whether the port answers; `-w 5` give up after 5 s.
 
-`timed out` = filtered (expected). `succeeded` or `refused` = reachable from the internet.
+Result: the hotspot has IPv6, and port 22 **timed out**. The router already drops unsolicited inbound IPv6. UFW is enabled anyway: the router's settings can change with a firmware update or a reset, and the host should not depend on them.
+
+### Incident: Tailscale turned off on the server
+
+During the test, the commands meant for the Mac were typed in an SSH session **on the server**:
+
+- `tailscale down` without sudo was refused (`prefs write access denied`): a regular user cannot change Tailscale settings. Good default, kept as is (no `tailscale set --operator`).
+- `nc -6` to the server's own address answered `succeeded`. Meaningless: the packet never left the machine.
+- `sudo tailscale down` then disconnected the server from the tailnet and closed the session. This setting persists across reboots.
+
+Recovery through the LAN path, which is exactly what it is for:
 
 ```bash
-tailscale up
+ssh -i ~/.ssh/id_ed25519_homelab mouhamadou@192.168.1.12   # from the Mac, on the home network
+sudo tailscale up                                           # on the server
 ```
-Reconnects the Mac.
 
-**UFW plan** (only with physical console access). Default deny inbound, allow outbound, SSH allowed from `tailscale0` and from the LAN as a recovery path:
+Lesson: check the prompt (`user@host`) before each command, and keep one terminal window per machine.
+
+### UFW rules
+
+Rules had been staged in November; `ufw show added` revealed them, and a broader duplicate added during this session was removed:
 
 ```bash
-grep IPV6 /etc/default/ufw          # expect IPV6=yes, otherwise IPv6 is not filtered
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow in on tailscale0 to any port 22 proto tcp comment 'SSH via Tailscale'
-sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp comment 'SSH recovery LAN'
-sudo ufw show added                 # review before enabling
-sudo ufw enable                     # keep the current session open as a lifeline
-sudo ufw status verbose
+sudo ufw delete allow from 192.168.1.0/24 to any port 22 proto tcp
 ```
-Validate with a **new** SSH session before closing the current one, then repeat the IPv6 test (expect `timed out`). Rollback: `sudo ufw disable`.
+Deleting by rule rather than by number (`ufw delete 4`) avoids removing the wrong rule, since numbers shift after each deletion.
 
-> Docker inserts its own firewall rules ahead of UFW for published ports, so UFW does **not** protect a port published on `0.0.0.0`. Here, the protection of containers is the `127.0.0.1` binding, not UFW.
+Final state:
+
+```text
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+
+22/tcp on tailscale0       ALLOW IN    Anywhere          # SSH via Tailscale
+22/tcp on enp2s0           ALLOW IN    192.168.1.0/24    # SSH LAN recovery
+41641/udp                  ALLOW IN    Anywhere          # Tailscale WireGuard
+22/tcp (v6) on tailscale0  ALLOW IN    Anywhere (v6)     # SSH via Tailscale
+41641/udp (v6)             ALLOW IN    Anywhere (v6)     # Tailscale WireGuard
+```
+
+- SSH is accepted only from Tailscale, or from the LAN over IPv4 on the Ethernet interface.
+- `41641/udp` is WireGuard, used by Tailscale for direct peer-to-peer connections. WireGuard never answers a packet that is not authenticated with a known key, so the open port reveals nothing to a scanner.
+
+### Verification
+
+| Check | Command | Result |
+|---|---|---|
+| SSH via Tailscale | `ssh homelab` from the Mac | Works |
+| SSH via LAN | `ssh -i … mouhamadou@192.168.1.12` from the Mac | Works |
+| IPv6 SSH from the LAN | `nc -6 -vz -w 5 <server-global-ipv6> 22` from the Mac | Timed out |
+| Proof that UFW dropped it | `sudo journalctl -k --since "10 min ago" \| grep 'UFW BLOCK' \| grep 'DPT=22'` | `[UFW BLOCK] IN=enp2s0 … PROTO=TCP … DPT=22 … SYN`, source = the Mac's IPv6, repeated SYN retries |
+| Containers | `sudo docker ps` | 3 containers `Up` |
+| Local service | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9000/minio/health/live` | `200` |
+| Tailscale path | `tailscale status` | Mac `active; direct`, over IPv6 on port 41641 |
+
+The LAN test matters more than the 4G one: inside the home network the router filters nothing, so a timeout there can only come from UFW. The kernel log shows it explicitly.
+
+The journal command, decomposed: `journalctl -k` reads kernel messages, `--since "10 min ago"` limits the time window, the first `grep` keeps packets blocked by UFW, the second keeps those aimed at port 22 (`DPT` = destination port).
+
+### Host key verified
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+`-l` prints the fingerprint of a key, `-f` names the file. Run on the server's own console:
+
+```text
+256 SHA256:GLKeqd/+OECgKVyRNGs1ypDjSSATFLdrnvxpg3yfCGY root@homelab-01 (ED25519)
+```
+
+It matches the fingerprint accepted on the Mac at the first connection ([03](03-ssh.md)): the Mac has been talking to the real server from the start.
+
+### Rollback
+
+```bash
+sudo ufw disable
+```
+Turns the firewall off immediately; the rules stay saved. From the local console if no SSH session works.
+
+> Docker inserts its own firewall rules ahead of UFW for published ports, so UFW does **not** protect a port published on `0.0.0.0`. Containers here are protected by their `127.0.0.1` binding, not by UFW.

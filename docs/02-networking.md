@@ -83,7 +83,7 @@ During tests the Mac and the server connected directly (peer-to-peer WireGuard).
 
 ## Firewall and exposure, audit of 2026-11-10
 
-- UFW inactive. The only nftables rules are the ones Tailscale manages; the `INPUT` policy is `accept`.
+- UFW inactive. The only nftables rules are the ones Tailscale manages; the `INPUT` policy is `accept`. (UFW enabled since 2026-12-22, see [09](09-maintenance-audit-upgrade.md).)
 - SSH listens on `0.0.0.0:22` and `[::]:22` through `ssh.socket`.
 - No port forwarding on the router.
 
@@ -107,6 +107,5 @@ Rule for any change on the access path: keep a working session open, and test a 
 ## To do
 
 - DHCP reservation on the router.
-- IPv6 exposure test, then UFW with a default-deny inbound policy.
 - Review the Tailscale access policy (ACLs).
 - Monitoring of link, VPN and SSH.

@@ -37,7 +37,7 @@ Each Compose project has its own default network. The ETL runs directly on Ubunt
 - `enp2s0`, DHCP `192.168.1.12/24`, gateway `192.168.1.254`.
 - SSH through Tailscale, `100.80.166.89`.
 - SSH public-key auth only; direct root SSH and SSH password authentication disabled.
-- UFW rules ready, firewall **not enabled** yet (needs physical access).
+- UFW enabled: inbound denied by default, SSH only through `tailscale0` or from the LAN over IPv4.
 - PostGIS, S3 and Airflow published on the host's `127.0.0.1`; web UIs reached through SSH tunnels.
 - Named volumes survive restarts; no backup or high availability yet.
 
