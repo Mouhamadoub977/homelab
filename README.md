@@ -1,8 +1,10 @@
 # Homelab: infrastructure and data platform
 
-A single-node data platform running on a GMKtec M8 mini-PC with Ubuntu Server 26.04.1 LTS. I use it to practise Linux administration, networking, containers and data engineering on real hardware, then grow it step by step towards orchestration, a lakehouse, streaming and Kubernetes.
+A self-hosted data and infrastructure platform, built on real hardware. Its first node is a GMKtec M8 mini-PC running Ubuntu Server 26.04.1 LTS; more nodes will join as the platform grows. The platform covers the full chain (ingestion, storage, processing, orchestration, serving) and is extended step by step towards a lakehouse, streaming and Kubernetes.
 
-Last update: 2026-12-21.
+Each layer is documented as it is built: architecture choices, commands, incidents and their fixes.
+
+Last update: 2026-12-22.
 
 ## What runs today
 
@@ -10,7 +12,7 @@ Last update: 2026-12-21.
 |---|---|---|
 | Host | GMKtec M8, Ubuntu Server 26.04.1, NVMe with LVM, kernel 7.0.0-48 | Running; audited, upgraded and rebooted on 2026-12-21 |
 | Network and access | Netplan, SSH with keys only, Tailscale | Remote administration works from outside the home network |
-| Firewall | UFW | Rules written, **not enabled yet** (needs physical access to the machine); IPv6 exposure test pending |
+| Firewall | UFW, default deny inbound | Enabled 2026-12-22; SSH only via Tailscale or the LAN; IPv6 filtering proven in the kernel log |
 | Configuration management | Ansible Core 2.18.7 on the Mac, read-only audit playbook | `ok=7 changed=0 failed=0 skipped=1` |
 | Containers | Docker Engine 29.10, Compose 5.8 | Running |
 | Spatial database | PostgreSQL 17 / PostGIS 3.7 | Running, loopback only |
@@ -55,8 +57,7 @@ flowchart LR
 ## Open security items
 
 - The Airflow admin password was shown in clear text during setup. **It has to be rotated** before Airflow is used further.
-- UFW is not enabled yet; the host relies on SSH hardening, loopback-only services and the home router.
 - On this Ubuntu release, Ansible privilege escalation with `sudo-rs` times out; the inventory points to `/usr/bin/sudo.ws` instead ([04](docs/04-ansible.md)).
-- One physical host, no redundancy, no tested backup yet.
+- One node for now: no redundancy, no tested backup yet.
 
 Secrets (`.env` files, keys, Airflow auth files, volumes, backups) stay on the server and are excluded by `.gitignore`.
