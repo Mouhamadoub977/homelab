@@ -1,6 +1,6 @@
 # 01 · Installation and storage layout
 
-`homelab-01` is a GMKtec M8 mini-PC that replaced its original Windows 11 with Ubuntu Server 26.04.1 LTS. It is the only machine of the lab: no redundancy, no automated rebuild yet.
+`homelab-01` is a GMKtec M8 mini-PC that replaced its original Windows 11 with Ubuntu Server 26.04.1 LTS. It is the first node of the platform: no redundancy and no automated rebuild yet. Both become necessary when the next nodes join.
 
 ## Hardware
 

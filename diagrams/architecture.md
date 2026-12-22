@@ -1,6 +1,6 @@
 # Architecture: deployed and target
 
-State on 2026-12-21. Everything runs on **one GMKtec M8**: a lab, not a highly available cluster.
+State on 2026-12-21. Everything runs on **one node** for now, a GMKtec M8. The platform is designed to grow to several nodes; high availability comes with them.
 
 ## Deployed topology
 

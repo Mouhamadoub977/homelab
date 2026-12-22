@@ -20,7 +20,7 @@
 
 ## Resource constraints
 
-One host, about 11.9 GiB of usable RAM, a 100 GB root volume and ~374 GB of free LVM space. Before Airflow: ~10 GiB available, ~83 GB free on `/`. Kafka, Spark, Airflow and Kubernetes cannot all run at once without limits: each new service gets memory and CPU limits.
+First node: about 11.9 GiB of usable RAM, a 100 GB root volume and ~374 GB of free LVM space. Before Airflow: ~10 GiB available, ~83 GB free on `/`. Kafka, Spark, Airflow and Kubernetes cannot all run at once without limits: each new service gets memory and CPU limits until more nodes are added.
 
 ## Risk register
 

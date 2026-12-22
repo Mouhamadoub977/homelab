@@ -1,6 +1,8 @@
 # Homelab: infrastructure and data platform
 
-A single-node data platform running on a GMKtec M8 mini-PC with Ubuntu Server 26.04.1 LTS. I use it to practise Linux administration, networking, containers and data engineering on real hardware, then grow it step by step towards orchestration, a lakehouse, streaming and Kubernetes.
+A self-hosted data and infrastructure platform, built on real hardware. Its first node is a GMKtec M8 mini-PC running Ubuntu Server 26.04.1 LTS; more nodes will join as the platform grows. The platform covers the full chain (ingestion, storage, processing, orchestration, serving) and is extended step by step towards a lakehouse, streaming and Kubernetes.
+
+Each layer is documented as it is built: architecture choices, commands, incidents and their fixes.
 
 Last update: 2026-12-21.
 
@@ -57,6 +59,6 @@ flowchart LR
 - The Airflow admin password was shown in clear text during setup. **It has to be rotated** before Airflow is used further.
 - UFW is not enabled yet; the host relies on SSH hardening, loopback-only services and the home router.
 - On this Ubuntu release, Ansible privilege escalation with `sudo-rs` times out; the inventory points to `/usr/bin/sudo.ws` instead ([04](docs/04-ansible.md)).
-- One physical host, no redundancy, no tested backup yet.
+- One node for now: no redundancy, no tested backup yet.
 
 Secrets (`.env` files, keys, Airflow auth files, volumes, backups) stay on the server and are excluded by `.gitignore`.
